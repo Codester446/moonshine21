@@ -8,7 +8,9 @@ The project compares two ways of training the same network:
 - **Traditional training:** the network learns straight from a basic strategy chart.
 - **Distillation:** a teacher LLM (Qwen3:14b in testing, about 12 GB) answers every blackjack situation, and the network learns from those answers instead.
 
-Both use the same table rules (listed below), the same network and the same weights file format, so the player program can load either one.
+The [results](#results) for the project are included in this README (along with a sneak peek into the future of Moonshine21).
+
+Both use the same [table rules](#table-rules), the same [network](#neural-network-architecture) and the same [weights file format](#weights-file-format) so that the player program can load either one.
 
 This is more of an experiment than an attempt to build an efficient or perfect model.
 
@@ -37,18 +39,6 @@ irm https://ollama.com/install.ps1 | iex
 ollama pull qwen3:14b
 ```
 
-**Train the network (Optional).** Each trainer writes its weights file into the `data/` folder:
-```bash
-# Distillation (asking the teacher LLM can take a while)
-# Writes data/teacher_answers.json and data/m21_distilled_weights.txt
-python m21_train.py
-
-# Traditional training from the basic strategy chart (fast, a few seconds)
-# Writes data/m21_weights.txt
-python m21_train_basic.py
-```
-When downloading the codebase, it comes with pretrained weights/biases and answers from Qwen as the teacher LLM. You do not need to train the network yourself. The files are already located under the ```data/``` folder. **Retraining will override the provided weights/LLM answers**, so rename the output files before running the training yourself.
-
 **Play:**
 
 There are two ways to play:
@@ -60,30 +50,6 @@ There are two ways to play:
 2. Running the program yourself: ```python moonshine21.py```
 
 **No matter the method you use to launch**, when asked, type the name of a weights file, such as `m21_distilled_weights.txt` or `m21_weights.txt`. If the file isn't found as typed, the program looks for it in `data/`.
-
-**Create the .exe/.app:**
-
-The repo includes `Moonshine21.spec`, so the shortest way is:
-```bash
-python -m PyInstaller Moonshine21.spec --noconfirm --clean
-```
-Or without the spec file:
-```bash
-# Windows
-python -m PyInstaller --onedir --noconfirm --name Moonshine21 --add-data "data:data" moonshine21.py
-
-# Mac
-python3 -m PyInstaller --onedir --noconfirm --name Moonshine21 --add-data "data:data" moonshine21.py
-# You may need to go to System Settings -> Privacy & Security, then scroll down and click Open Anyway next to Moonshine21 if you Mac blocks the program
-```
-
-**Publishing a release:** GitHub builds the Windows and macOS zips for you (see `.github/workflows/release.yml`). Push a version tag and the zips are attached to a new release a few minutes later:
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
----
 
 ## How to Play
 
@@ -108,8 +74,37 @@ When the network says **SPLIT**, play each new hand separately by entering it as
 ```
 Doubling after a split is allowed under these table rules, so a split hand can come back as DOUBLE, and you can really do it.
 
-### Busting
-If your cards add up to more than 21 (after counting aces as 1 where needed), the program says **BUST!** and waits for the next hand.
+---
+
+## DIY
+
+**Train the network (Optional).** Each trainer writes its weights file into the `data/` folder:
+```bash
+# Distillation (asking the teacher LLM can take a while)
+# Writes data/teacher_answers.json and data/m21_distilled_weights.txt
+python m21_train.py
+
+# Traditional training from the basic strategy chart (fast, a few seconds)
+# Writes data/m21_weights.txt
+python m21_train_basic.py
+```
+When downloading the codebase, it comes with pretrained weights/biases and answers from Qwen as the teacher LLM. You do not need to train the network yourself. The files are already located under the ```data/``` folder. **Retraining will override the provided weights/LLM answers**, so rename the output files before running the training yourself.
+
+**Create the .exe/.app:**
+
+The repo includes `Moonshine21.spec`, so the shortest way is:
+```bash
+python -m PyInstaller Moonshine21.spec --noconfirm --clean
+```
+Or without the spec file:
+```bash
+# Windows
+python -m PyInstaller --onedir --noconfirm --name Moonshine21 --add-data "data:data" moonshine21.py
+
+# Mac
+python3 -m PyInstaller --onedir --noconfirm --name Moonshine21 --add-data "data:data" moonshine21.py
+# You may need to go to System Settings -> Privacy & Security, then scroll down and click Open Anyway next to Moonshine21 if you Mac blocks the program
+```
 
 ---
 
@@ -176,7 +171,7 @@ Each question is sent as two messages:
 - **System message** (the same every time): the LLM is a basic strategy expert, the table rules, and "answer with exactly one word: HIT, STAND, DOUBLE, or SPLIT."
 - **User message** (one per situation), for example: *"You currently have a hard 16. The dealer shows 10. Your options are HIT, STAND, or DOUBLE. What is the correct play?"* SPLIT is only offered when the hand is a pair.
 
-The reply is trimmed (spaces, `.`, `!` and `*` removed) and upper-cased. If it isn't exactly one of the four words, the question is asked again, up to `MAX_TRIES` (3) times. A situation that never gets a usable answer is skipped, reported in the console and left out of training.
+The reply is trimmed and upper-cased. If it isn't exactly one of the four words, the question is asked again, up to `MAX_TRIES` (3) times. A situation that never gets a usable answer is skipped, reported in the console and left out of training.
 
 The answers file is rewritten after every answer, so if the run is stopped partway, the answers gathered so far are kept. Starting a new gathering run begins again from an empty file.
 
@@ -184,7 +179,7 @@ The answers file is rewritten after every answer, so if the run is stopped partw
 Training then works exactly like traditional training (see the next sections), with the teacher's answers in place of the chart. The network is trained until it matches **the teacher** on every situation it has an answer for. The accuracy printed at the end is measured against the teacher's answers, not the basic strategy chart, so if the teacher gets a hand wrong, the network learns that mistake too. That is the point of the comparison: the distilled network can only be as good as its teacher.
 
 ### Changing the teacher
-All teacher settings are at the top of `teacher.py`:
+All teacher settings in `teacher.py`:
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -194,6 +189,14 @@ All teacher settings are at the top of `teacher.py`:
 | `MAX_TRIES` | `3` | Attempts per situation before skipping it |
 
 Any server with an OpenAI-compatible chat API works. Check the model's license first (see the disclosure above).
+
+---
+
+## Results
+
+After training Moonshine21 on both Qwen3:14b and basic strategy, the results were probably what you expected. Moonshine21 is a better fit using basic strategy as a training guide than Qwen3:14b and significantly faster. Prompting takes 1.5 hours and training Moonshine21 for the full 1,000 epochs to reach roughly 95% accuracy or higher (compared to Qwen), whereas it only takes on average 44 epochs to train Moonshine21 to 100% accuracy (compared to basic strategy). Qwen is not always right with its answers, and therefore the 95% accuracy can be misleading. Distilling from another model is better suited for training models on answers where there is more than one right answer.
+
+**Moonshine21 is ultimately intended to play blackjack while counting cards**, which is where distilling the solution from another model could be useful. At this time it only plays basic strategy.
 
 ---
 
@@ -258,7 +261,7 @@ All generated files are saved in the `data/` folder next to the scripts. The fol
 | `m21_weights.txt` | `m21_train_basic.py` | Weights and biases trained on the basic strategy chart |
 
 ### Weights file format
-Both weights files are plain text: six lines, one per tensor, each tensor flattened row by row with 9 significant digits.
+Both weight files are plain text: six lines, one per tensor, each tensor flattened row by row with 9 significant digits.
 
 | Line | Tensor | Values |
 |---|---|---|
@@ -299,7 +302,7 @@ You can only double on your first two cards. If you have 3 or more cards and the
 - **soft 18 → STAND** (the only place `Ds` appears in this chart)
 - **anything else → HIT**
 
-**Why not use the network's second-highest score?** It was tested: for the 39 Double situations, the bigger of Hit and Stand matched the chart's fallback only 21 times, about a coin flip. The one-hot targets only ever teach the network what's *right*, so it never learns what comes second.
+**Why not use the network's second-highest score?** The one-hot targets only ever teach the network what's *right*, so it never learns what comes second.
 
 A future version could teach this directly with a 31st input, "can double", training each situation both with and without doubling allowed.
 
@@ -320,7 +323,7 @@ A future version could teach this directly with a 31st input, "can double", trai
 | `teacher.py` | Teacher LLM settings (model, server address, API key, retries), the connection to the server and the `data/` folder location. |
 | `m21_train.py` | Distillation. Asks the teacher LLM every situation, saves the answers to `data/teacher_answers.json`, trains the network on them and saves `data/m21_distilled_weights.txt`. |
 | `moonshine21.py` | The interactive player. It has its own copy of the encoding and forward pass written in plain Python, so it doesn't need PyTorch and the built app stays small. **If you change the encoding or network shape in `m21_train_basic.py`, change it here too.** It can load either weights file. |
-| `data/` | Generated files: the teacher's answers and both weights files. |
+| `data/` | Generated files: the teacher's answers and both weight files. |
 
 ---
 
