@@ -198,6 +198,8 @@ After training Moonshine21 on both Qwen3:14b and basic strategy, the results wer
 
 **Moonshine21 is ultimately intended to play blackjack while counting cards**, which is where distilling the solution from another model could be useful. At this time it only plays basic strategy.
 
+*PC Specs*: Lenovo Legion Pro 7 (Intel Ultra 9 275HX CPU, 32GB DDR5 RAM, NVIDIA GeForce RTX 5070Ti Laptop GPU)
+
 ---
 
 ## Neural Network Architecture
