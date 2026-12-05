@@ -232,7 +232,7 @@ def training():
 
         # Check the accuracy of the algorithm
         # If the number of correct is the same number in the table,
-        # 100% accuracy is reached
+        # thne 100% accuracy is reached (according to the truth table)
         # On average, it only takes about 44 epochs to train
         correct = accurate(truth_table)
         if correct == len(truth_table):

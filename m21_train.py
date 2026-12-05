@@ -163,6 +163,7 @@ def teacher_input():
     
     elapsed = time.time() - start
 
+    # It took 5429.5348353385925 seconds to prompt and gather teacher LLM answers using a Legion Pro 7.
     print(f"Done: {len(answers)}/{len(states)} questions answered.")
     print(f"It took {elapsed} seconds to prompt and gather teacher LLM answers.")
     print("<-- Gathering data from the LLM is completed -->")
@@ -385,8 +386,8 @@ def training():
 
         # Check the accuracy of the algorithm
         # If the number of correct is the same number in the table,
-        # 100% accuracy is reached
-        # On average, it only takes about 44 epochs to train
+        # thne 100% accuracy is reached (according to the teacher LLM)
+        # On average, it only takes the full 10,000 epochs to train
         correct = accurate(truth_table)
         if correct == len(truth_table):
             print(f"Early break @ {epoch + 1} epochs!")
