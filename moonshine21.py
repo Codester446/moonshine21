@@ -8,16 +8,38 @@
 # ---------------
 # Imports / Setup
 
+import math
 import os
 import sys
-import torch
-# Use the some of the same code needed from m21_train_basic
-import m21_train_basic as net
+# PyTorch is removed from this file so as to reduce the size of it. 
+# The calculations are done without the libaray.
+# For training however, PyTorch is used.
 
 # ---------------
 # Constants
 
 ACTIONS = ["HIT", "STAND", "DOUBLE", "SPLIT"]
+# Network shape (must match m21_train_basic.py, which trains and saves the weights)
+NUM_INPUTS = 30
+NUM_HIDDEN = 16
+NUM_OUTPUTS = 4
+# Weights live in the data folder. When running as a PyInstaller build, the
+# data folder is unpacked next to the bundled files (sys._MEIPASS)
+BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+
+# ---------------
+# Global Variables
+
+# The network's weights and biases, filled in by load_values()
+# Weights are lists of rows (w[from][to]), biases are flat lists
+# Stored in the same order the training script saves them
+w1 = []
+w2 = []
+w3 = []
+b1 = []
+b2 = []
+b3 = []
 
 # ---------------
 # Load Values
@@ -33,22 +55,85 @@ def load_values(filename):
         return False
 
     # Verify that the correct number of weights and biases were are in the file
-    expected = sum(p.numel() for p in net.parameters) # Should be 863 (numel gets the number of elements)    
+    shapes = [(NUM_INPUTS, NUM_HIDDEN), (NUM_HIDDEN, NUM_HIDDEN), (NUM_HIDDEN, NUM_OUTPUTS),
+              (NUM_HIDDEN,), (NUM_HIDDEN,), (NUM_OUTPUTS,)]
+    expected = sum(math.prod(shape) for shape in shapes) # Should be 836
     if expected != len(data):
         return False
 
-    # Copy the numbers into the network's tensors, in order
-    # Values in the function is verified weight and bias data
-    values = torch.tensor(data)
+    # Slice the numbers into the weights and biases, in order
+    global w1, w2, w3, b1, b2, b3
+    pieces = []
     pos = 0
-    with torch.no_grad():
-        for p in net.parameters:
-            count = p.numel()
-            p.copy_(values[pos:pos + count].reshape(p.shape))
-            pos += count
+    for shape in shapes:
+        count = math.prod(shape)
+        flat = data[pos:pos + count]
+        if len(shape) == 2:
+            # Weight matrix: split the flat list into rows
+            rows, cols = shape
+            pieces.append([flat[r * cols:(r + 1) * cols] for r in range(rows)])
+        else:
+            # Bias vector: keep flat
+            pieces.append(flat)
+        pos += count
+    w1, w2, w3, b1, b2, b3 = pieces
 
     return True
 
+
+# ---------------
+# Encoding
+# Transform one scenario into the 30-slot input vector
+# (same layout as encode_question in m21_train_basic.py)
+
+def encode_question(kind, value, dealer):
+    inputs = [0.0] * NUM_INPUTS
+
+    # Soft
+    if kind == "soft":
+        inputs[value - 4] = 1.0
+        inputs[18] = 1.0
+
+    # Hard
+    elif kind == "hard":
+        inputs[value - 4] = 1.0
+
+    # Pair
+    elif kind == "pair":
+        # A pair of aces counts as a soft 12
+        if value == 11:
+            inputs[8] = 1.0
+            inputs[18] = 1.0
+        else:
+            inputs[value * 2 - 4] = 1.0
+        inputs[19] = 1.0
+
+    # Dealer's section of inputs starts at slot 20
+    inputs[20 + (dealer - 2)] = 1.0
+
+    return inputs
+
+# ---------------
+# Forward Propagation
+
+def sigmoid(x):
+    return 1.0 / (1.0 + math.exp(-x))
+
+def layer(inputs, weights, biases):
+    # Each input times its weight, summed per neuron, plus the neuron's bias,
+    # then passed through the sigmoid function
+    outputs = []
+    for j in range(len(biases)):
+        total = biases[j]
+        for i in range(len(inputs)):
+            total += inputs[i] * weights[i][j]
+        outputs.append(sigmoid(total))
+    return outputs
+
+def forward_propagation(inputs):
+    hidden1 = layer(inputs, w1, b1)
+    hidden2 = layer(hidden1, w2, b2)
+    return layer(hidden2, w3, b3)
 
 # ---------------
 # Get User Input
@@ -132,7 +217,7 @@ def run_net():
     filename = input("Filename (with extention): ")
     # If the file is not found as typed, look for it in the data folder
     if not os.path.exists(filename):
-        filename = os.path.join(net.DATA_DIR, filename)
+        filename = os.path.join(DATA_DIR, filename)
     # Load the weights and biases
     if not load_values(filename):
         print(f"Error: could not load the weights and biases from the file {filename}")
@@ -168,11 +253,11 @@ def run_net():
             print(f"BLACKJACK!! (Hopefully the dealer doesn't also have that!)")
 
         # Run the neural net
-        inputs = net.encode_question(kind, value, dealer)
-        output = net.forwardPropagation(inputs)
+        inputs = encode_question(kind, value, dealer)
+        output = forward_propagation(inputs)
 
         # Get the next move
-        largest_slot = output.argmax().item()
+        largest_slot = output.index(max(output))
         next_move = ACTIONS[largest_slot]
 
         # Double fallback: cannot double hand if there are more than two cards
@@ -184,7 +269,7 @@ def run_net():
 
         # Print the next move
         print(f"Recommended move: {next_move}!\n")
-        for name, score in zip(ACTIONS, output.tolist()):
+        for name, score in zip(ACTIONS, output):
             print(f"{name:<6} {score:.3f} ")
         print()
 

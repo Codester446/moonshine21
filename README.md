@@ -26,7 +26,7 @@ This is more of an experiment than an attempt to build an efficient or perfect m
 - The OpenAI client library (Ollama accepts the same request format as OpenAI)
 - Ollama (developed on version 0.40.21) with Qwen3:14b, or another model served through an OpenAI-compatible API
 
-Ollama and the OpenAI library are only needed for distillation. Traditional training and the player only need PyTorch.
+Ollama and the OpenAI library are only needed for distillation. Traditional training only needs PyTorch. The player (`moonshine21.py`) needs nothing beyond Python itself.
 
 ```bash
 pip install torch
@@ -52,7 +52,10 @@ When downloading the codebase, it comes with pretrained weights/biases and answe
 **Play:**
 
 There are two ways to play:
-1. Play by opening the application .exe/.app. The application is located at /dict/Moonshine21/Moonshine21. One is for MacOS, and the other is for Windows.
+1. Download the app: go to the [Releases](https://github.com/Codester446/moonshine21/releases) page and download the zip for your system. Nothing else needs to be installed.
+   - **Windows:** unzip it and run `Moonshine21.exe` inside the `Moonshine21` folder.
+   - **macOS:** unzip it and open `Moonshine21` inside the `Moonshine21` folder. If your Mac blocks it, go to System Settings -> Privacy & Security, scroll down and click **Open Anyway** next to Moonshine21.
+   - **Linux:** there is no prebuilt app, so use option 2 or build it yourself (see below).
 
 2. Running the program yourself: ```python moonshine21.py```
 
@@ -60,6 +63,11 @@ There are two ways to play:
 
 **Create the .exe/.app:**
 
+The repo includes `Moonshine21.spec`, so the shortest way is:
+```bash
+python -m PyInstaller Moonshine21.spec --noconfirm --clean
+```
+Or without the spec file:
 ```bash
 # Windows
 python -m PyInstaller --onedir --noconfirm --name Moonshine21 --add-data "data:data" moonshine21.py
@@ -114,7 +122,7 @@ Example: you hold A, 6, 10 and the dealer shows a 9.
        v
   30 inputs        slots 13 and 27 are 1, the rest are 0
        |
-       |   forwardPropagation()
+       |   forward_propagation()
        v
   4 scores         HIT 0.02   STAND 0.98   DOUBLE 0.00   SPLIT 0.00
        |
@@ -255,7 +263,7 @@ Both weights files are plain text: six lines, one per tensor, each tensor flatte
 | 5 | b2 | 16 |
 | 6 | b3 | 4 |
 
-`moonshine21.py` checks that the file holds exactly 836 numbers, then rebuilds each tensor with `reshape`, in the same order.
+`moonshine21.py` checks that the file holds exactly 836 numbers, then slices them back into the weights and biases as plain Python lists, in the same order.
 
 ---
 
@@ -305,7 +313,7 @@ A future version could teach this directly with a 31st input, "can double", trai
 | `m21_train_basic.py` | Traditional training. Builds the 380-situation table from the chart, defines the network, trains it and saves `data/m21_weights.txt`. |
 | `teacher.py` | Teacher LLM settings (model, server address, API key, retries), the connection to the server and the `data/` folder location. |
 | `m21_train.py` | Distillation. Asks the teacher LLM every situation, saves the answers to `data/teacher_answers.json`, trains the network on them and saves `data/m21_distilled_weights.txt`. |
-| `moonshine21.py` | The interactive player. It **imports** the network and encoding from `m21_train_basic.py` (`import m21_train_basic as net`), so the two files can never disagree about how a hand is encoded. Training doesn't run on import, thanks to the `if __name__ == "__main__":` guard. It can load either weights file. |
+| `moonshine21.py` | The interactive player. It has its own copy of the encoding and forward pass written in plain Python, so it doesn't need PyTorch and the built app stays small. **If you change the encoding or network shape in `m21_train_basic.py`, change it here too.** It can load either weights file. |
 | `data/` | Generated files: the teacher's answers and both weights files. |
 
 ---
