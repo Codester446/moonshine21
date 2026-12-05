@@ -1,0 +1,43 @@
+# Builds the Windows and macOS apps and attaches them to a GitHub release.
+# Runs when you push a tag that starts with "v", e.g. v1.0.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+          - os: macos-latest
+            name: macOS
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - run: pip install pyinstaller
+
+      - run: python -m PyInstaller Moonshine21.spec --noconfirm --clean
+
+      - name: Zip (Windows)
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path dist/Moonshine21 -DestinationPath Moonshine21-Windows.zip
+
+      - name: Zip (macOS, keeps the file runnable)
+        if: runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/Moonshine21 Moonshine21-macOS.zip
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: Moonshine21-${{ matrix.name }}.zip

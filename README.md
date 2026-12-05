@@ -54,7 +54,10 @@ When downloading the codebase, it comes with pretrained weights/biases and answe
 There are two ways to play:
 1. Download the app: go to the [Releases](https://github.com/Codester446/moonshine21/releases) page and download the zip for your system. Nothing else needs to be installed.
    - **Windows:** unzip it and run `Moonshine21.exe` inside the `Moonshine21` folder.
-   - **macOS:** unzip it and open `Moonshine21` inside the `Moonshine21` folder. If your Mac blocks it, go to System Settings -> Privacy & Security, scroll down and click **Open Anyway** next to Moonshine21.
+   - **macOS (Apple Silicon):** unzip it and open `Moonshine21` inside the `Moonshine21` folder. If your Mac blocks it, go to System Settings -> Privacy & Security, scroll down and click **Open Anyway** next to Moonshine21. Because the app isn't signed by Apple, macOS may say it is "damaged", fail to load Python, or open it as text. To fix this, unzip by double-clicking the zip in Finder, then run this in Terminal from inside the unzipped `Moonshine21` folder:
+     ```bash
+     xattr -cr . && chmod +x Moonshine21 && ./Moonshine21
+     ```
    - **Linux:** there is no prebuilt app, so use option 2 or build it yourself (see below).
 
 2. Running the program yourself: ```python moonshine21.py```
@@ -75,6 +78,12 @@ python -m PyInstaller --onedir --noconfirm --name Moonshine21 --add-data "data:d
 # Mac
 python3 -m PyInstaller --onedir --noconfirm --name Moonshine21 --add-data "data:data" moonshine21.py
 # You may need to go to System Settings -> Privacy & Security, then scroll down and click Open Anyway next to Moonshine21 if you Mac blocks the program
+```
+
+**Publishing a release:** GitHub builds the Windows and macOS zips for you (see `.github/workflows/release.yml`). Push a version tag and the zips are attached to a new release a few minutes later:
+```bash
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 ---
