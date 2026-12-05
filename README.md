@@ -26,7 +26,7 @@ This is more of an experiment than an attempt to build an efficient or perfect m
 - The OpenAI client library (Ollama accepts the same request format as OpenAI)
 - Ollama (developed on version 0.40.21) with Qwen3:14b, or another model served through an OpenAI-compatible API
 
-Ollama and the OpenAI library are only needed for distillation. Traditional training only needs PyTorch. The player (`moonshine21.py`) needs nothing beyond Python itself.
+Ollama and the OpenAI library are only needed for distillation. Traditional training only needs PyTorch. **The player (`moonshine21.py`) needs nothing beyond Python itself.**
 
 ```bash
 pip install torch
@@ -54,10 +54,7 @@ When downloading the codebase, it comes with pretrained weights/biases and answe
 There are two ways to play:
 1. Download the app: go to the [Releases](https://github.com/Codester446/moonshine21/releases) page and download the zip for your system. Nothing else needs to be installed.
    - **Windows:** unzip it and run `Moonshine21.exe` inside the `Moonshine21` folder.
-   - **macOS (Apple Silicon):** unzip it and open `Moonshine21` inside the `Moonshine21` folder. If your Mac blocks it, go to System Settings -> Privacy & Security, scroll down and click **Open Anyway** next to Moonshine21. Because the app isn't signed by Apple, macOS may say it is "damaged", fail to load Python, or open it as text. To fix this, unzip by double-clicking the zip in Finder, then run this in Terminal from inside the unzipped `Moonshine21` folder:
-     ```bash
-     xattr -cr . && chmod +x Moonshine21 && ./Moonshine21
-     ```
+   - **macOS (Apple Silicon):** unzip it and open `Moonshine21` inside the `Moonshine21` folder. If your Mac blocks it, go to System Settings -> Privacy & Security, scroll down and click **Open Anyway** next to Moonshine21. Because the app isn't signed by Apple, macOS may say it is "damaged", fail to load Python, or open it as text. In that case you must build the application yourself.
    - **Linux:** there is no prebuilt app, so use option 2 or build it yourself (see below).
 
 2. Running the program yourself: ```python moonshine21.py```
