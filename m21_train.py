@@ -163,7 +163,8 @@ def teacher_input():
     
     elapsed = time.time() - start
 
-    # It took 5429.5348353385925 seconds to prompt and gather teacher LLM answers using a Legion Pro 7.
+    # It took 5429.5348353385925 seconds (1.508 hours) to prompt and gather teacher LLM answers using Qwen3:14b and a Lenovo Legion Pro 7.
+    # All of the findings are listend in the README
     print(f"Done: {len(answers)}/{len(states)} questions answered.")
     print(f"It took {elapsed} seconds to prompt and gather teacher LLM answers.")
     print("<-- Gathering data from the LLM is completed -->")
@@ -386,7 +387,7 @@ def training():
 
         # Check the accuracy of the algorithm
         # If the number of correct is the same number in the table,
-        # thne 100% accuracy is reached (according to the teacher LLM)
+        # then 100% accuracy is reached (according to the teacher LLM)
         # On average, it only takes the full 10,000 epochs to train
         correct = accurate(truth_table)
         if correct == len(truth_table):
@@ -397,6 +398,9 @@ def training():
     filename = os.path.join(DATA_DIR, "m21_distilled_weights.txt")
     saveWeights(filename)
     acc_calc = round(100 * correct / len(truth_table), 2)
+    # With Qwen3:14b as the teacher, Moonshine21 never reaches 100% accuracy 
+    # according to thier teacher (on average 95%)
+    # All of the findings are listend in the README
     print(f"The trained neural network has {acc_calc}% accuracy according to the teacher LLM.")
     print(f"Training has been completed and the weights and biases are stored in {filename}.")
 

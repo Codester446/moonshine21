@@ -232,8 +232,9 @@ def training():
 
         # Check the accuracy of the algorithm
         # If the number of correct is the same number in the table,
-        # thne 100% accuracy is reached (according to the truth table)
+        # then 100% accuracy is reached (according to the truth table)
         # On average, it only takes about 44 epochs to train
+        # All of the findings are listend in the README
         correct = accurate(truth_table)
         if correct == len(truth_table):
             print(f"Early break @ {epoch + 1} epochs!")
